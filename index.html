@@ -216,7 +216,7 @@ body:has(#map:not([hidden])) #mus{right:12px}.mtop .r1{padding-right:62px}
   <div class="tsub">Trace. Enchante. Vise les trois étoiles.</div>
   <button class="tplay" id="bStart"><span>Jouer</span><small id="tCur">Palier I · L'Envol</small></button>
   <div class="ttiles" id="tTiles"></div>
-  <div class="tfoot"><button id="bAbout">✦ Comment jouer</button><button id="bPaliers">★ <span id="tTot">0</span> / 30 · Les paliers</button></div>
+  <div class="tfoot"><button id="bAbout">✦ Comment jouer</button><button id="bPaliers">★ <span id="tTot">0</span> / 33 · Les paliers</button></div>
 </div></div>
 
 <div id="map" class="ov ma" hidden><div id="mapPanel"></div></div>
@@ -333,7 +333,10 @@ const PAL=[
    tip:'Le cercle, le nuage, la corne, puis le soleil.'},
   {name:"L'Arbre-monde",inc:'Arbor mundi, floresce !',room:'Le Cœur de la forêt',prem:1,ink:'#eaffd8',glow:'#9cff6a',animal:'tree',tol:1.08,th3:.75,mg2:0.4,
    sig:[circ(0,0,1),line([0,.72],[0,-.2]),Array.from({length:33},(_,i)=>{const a=Math.PI+i/32*Math.PI;return[Math.cos(a)*.62,-.05+Math.sin(a)*.62]}),qb([-.52,.56],[0,.92],[.52,.56]),circ(0,-.42,.14,32)],
-   tip:'Le cercle, le tronc, la couronne, les racines, puis le cœur.'}
+   tip:'Le cercle, le tronc, la couronne, les racines, puis le cœur.'},
+  {name:'La Panthère noire',inc:'Panthera, umbra, surge !',room:'Le Temple de la jungle',prem:1,ink:'#ffeab8',glow:'#ffbf3f',animal:'panther',tol:1.15,th3:.75,mg2:.45,
+   sig:[circ(0,0,1),[[-.5,-.62],[-.3,-.3],[0,-.22],[.3,-.3],[.5,-.62],[.54,-.12],[.32,.28],[0,.4],[-.32,.28],[-.54,-.12],[-.5,-.62]],lens(.15,.07).map(p=>[p[0]-.22,p[1]-.06]),lens(.15,.07).map(p=>[p[0]+.22,p[1]-.06]),[...qb([-.62,.6],[-.3,.94],[.05,.68]),...qb([.05,.68],[.36,.42],[.62,.72]).slice(1)]],
+   tip:'Le cercle, la tête, les deux yeux d’or, puis la queue.'}
 ];
 
 // le tracé lisse les angles : on densifie les modèles pour que les pointes (losange, étoile, tête de renard) restent nettes à l'écran, comme dans le calcul de la note
@@ -895,7 +898,7 @@ function cardFace(sig,col,sz){ctx.fillStyle=vg(ctx,-sz,-sz,sz,sz,[[0,'#f2e2bc'],
   const gr=ctx.createRadialGradient(0,0,sz*.6,0,0,sz*1.5);gr.addColorStop(0,'rgba(90,50,10,0)');gr.addColorStop(1,'rgba(90,50,10,.55)');ctx.fillStyle=gr;ctx.fill();
   ctx.strokeStyle='rgba(90,55,20,.6)';ctx.lineWidth=1;ctx.strokeRect(-sz+5,-sz+5,sz*2-10,sz*2-10);ctx.strokeRect(-sz+8,-sz+8,sz*2-16,sz*2-16);
   ctx.strokeStyle='#3a2208';ctx.lineWidth=2;ctx.lineCap=ctx.lineJoin='round';const k=sz*.66;sig.forEach(p=>{tracePath(ctx,p.map(q=>[q[0]*k,q[1]*k+3]));ctx.stroke()});
-  ctx.fillStyle='#5a3810';ctx.font=`600 ${sz*.2}px "Cinzel Decorative",serif`;ctx.textAlign='center';ctx.fillText(G.day?'✦':G.moon?'☾':['I','II','III','IV','V','VI','VII','VIII','IX','X'][G.pi],0,-sz+sz*.26)}
+  ctx.fillStyle='#5a3810';ctx.font=`600 ${sz*.2}px "Cinzel Decorative",serif`;ctx.textAlign='center';ctx.fillText(G.day?'✦':G.moon?'☾':ROM[G.pi],0,-sz+sz*.26)}
 function leftHand(cx,cy,rot,sig,col){ctx.save();ctx.translate(cx,cy);ctx.rotate(rot);ctx.scale(S,S);
   sleeve([[-128,40],[-82,96]],[-.55,1],380);
   tube([[-100,20],[-86,-2],[-66,-16],[-50,-20]],[15,14,13,12]);
@@ -906,7 +909,7 @@ function leftHand(cx,cy,rot,sig,col){ctx.save();ctx.translate(cx,cy);ctx.rotate(
 
 /* ================= JEU ================= */
 let G={state:'title',pi:0,strokes:[],moonB:0};
-let SAVE={stars:[0,0,0,0,0,0,0,0,0,0],best:[]};try{const s=JSON.parse(localStorage.getItem('encrelune')||'null');if(s&&s.stars){SAVE=s;SAVE.best=SAVE.best||[]}}catch(e){}
+let SAVE={stars:[0,0,0,0,0,0,0,0,0,0,0],best:[]};try{const s=JSON.parse(localStorage.getItem('encrelune')||'null');if(s&&s.stars){SAVE=s;SAVE.best=SAVE.best||[]}}catch(e){}
 function save(){SAVE.ts=Date.now();try{localStorage.setItem('encrelune',JSON.stringify(SAVE))}catch(e){}cloudPush()}
 /* ---- sauvegarde durable : la partie est aussi gardée dans le compte Claude du joueur (quand il est connecté),
    pour ne plus repartir de zéro si le téléphone efface la mémoire de la page ---- */
@@ -917,7 +920,7 @@ function savCode(){const c=JSON.parse(JSON.stringify(SAVE));delete c.premium;del
   return 'ENC1-'+btoa(unescape(encodeURIComponent(JSON.stringify(c))))}
 function savRead(t){t=(t||'').replace(/\s+/g,'');if(!t.startsWith('ENC1-'))return null;try{const o=JSON.parse(decodeURIComponent(escape(atob(t.slice(5)))));return o&&Array.isArray(o.stars)?o:null}catch(e){return null}}
 function showSav(){['map','grim'].forEach(id=>$(id).hidden=true);const st=SAVE.stars.reduce((a,b)=>a+(b||0),0),nb=(SAVE.best||[]).filter(Boolean).length,ns=SAVE.duel&&SAVE.duel.spells?SAVE.duel.spells.length:0;
-  $('savPanel').innerHTML=`<h2>Ma sauvegarde</h2><p class="hint">★ ${st} / 30 · ${nb} sceau${nb>1?'x':''} au grimoire · ${ns} sort${ns>1?'s':''} unique${ns>1?'s':''}</p>
+  $('savPanel').innerHTML=`<h2>Ma sauvegarde</h2><p class="hint">★ ${st} / 33 · ${nb} sceau${nb>1?'x':''} au grimoire · ${ns} sort${ns>1?'s':''} unique${ns>1?'s':''}</p>
   <p class="hint" style="font-size:15px">${CLOUD.ref?'✓ Ta progression est gardée automatiquement dans ton compte Claude.':'Ta progression est gardée sur ce téléphone.'} Pour ne jamais la perdre, ou la retrouver sur un autre appareil, garde aussi ton <b style="color:var(--gold)">code de sauvegarde</b>.</p>
   <button class="btn wide" id="svCopy">📋 Copier mon code de sauvegarde</button>
   <textarea id="svTxt" rows="4" style="width:100%;box-sizing:border-box;margin:12px 0 8px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.35);color:var(--ink);font-size:16px;padding:10px" placeholder="Colle ici un code de sauvegarde (ENC1-…)"></textarea>
@@ -942,7 +945,7 @@ function fbSend(){const t=($('fbTxt').value||'').trim(),k=$('savPanel').dataset.
 /* ----- page de présentation : affichée la première fois, relisible depuis l'accueil et la carte ----- */
 function showPres(first){const R=[['✍️','Trace le sceau','Mémorise le sceau, puis trace-le d’un geste sûr à l’encre de lune. Plus ta main est précise, plus le sort est beau.'],
     ['★','Vise les trois étoiles','Il faut 2 étoiles pour avancer. Mais seul un sceau presque parfait, 3 étoiles, libère le <b style="color:var(--gold)">sort légendaire</b>.'],
-    ['🎬','Des sorts en prise de vue réelle','À partir du palier 6, les sorts sont de vraies scènes filmées : le hibou, le dragon de jade, le phénix, le kirin et l’arbre-monde.'],
+    ['🎬','Des sorts en prise de vue réelle','À partir du palier 6, les sorts sont de vraies scènes filmées : le hibou, le dragon de jade, le phénix, le kirin, l’arbre-monde et la panthère noire.'],
     ['💎','Cinq paliers offerts','Les paliers I à V sont gratuits. Le <b style="color:var(--gold)">Grand Grimoire</b> (paliers VI à X, avec les sorts en prise de vue réelle) se débloque une seule fois pour <b style="color:var(--gold)">4,99 €</b> : un achat unique, sans abonnement. <b style="color:var(--gold)">Tous les futurs paliers seront offerts</b> à celles et ceux qui l\'ont acheté : tu ne paieras jamais deux fois.'],
     ['🌙','Chaque jour du nouveau','Un Sceau du jour avec une créature à apprivoiser, des cadeaux de série, la Spirale sans fin, et <b style="color:var(--gold)">un nouveau palier chaque mois</b>.']];
   $('presPanel').innerHTML=`<h2>Encrelune</h2><p class="hint" style="margin:0 0 10px">Un jeu de sceaux et de sorts</p>`+R.map(r=>`<div style="display:flex;gap:12px;text-align:left;margin:12px 0"><div style="font-size:26px;line-height:1.1;min-width:34px;text-align:center;color:var(--gold)">${r[0]}</div><div><div style="font-size:19px;color:var(--gold)">${r[1]}</div><div style="font-size:16px;line-height:1.3;color:var(--ink)">${r[2]}</div></div></div>`).join('')+`<button class="btn wide" id="presOk" style="margin-top:14px">${first?'✦ C’est parti':'Compris'}</button>`;
@@ -960,14 +963,14 @@ function savClick(e){const id=e.target.id;
     try{navigator.clipboard.writeText(c).then(()=>done(true),()=>done(false))}catch(err){done(false)}return}
   if(id==='svLoad'){SND.click();const o=savRead($('svTxt').value);if(!o){$('svMsg').textContent='Ce code ne fonctionne pas. Vérifie qu’il commence par ENC1- et qu’il est complet.';return}
     const keepP=SAVE.premium,M=mergeSave(SAVE,o);for(const k in SAVE)delete SAVE[k];Object.assign(SAVE,M);SAVE.premium=keepP;save();$('svTxt').value='';
-    const st=SAVE.stars.reduce((a,b)=>a+(b||0),0);$('svMsg').textContent=`Sauvegarde chargée ✓ ★ ${st} / 30`;return}}
+    const st=SAVE.stars.reduce((a,b)=>a+(b||0),0);$('svMsg').textContent=`Sauvegarde chargée ✓ ★ ${st} / 33`;return}}
 function cloudPush(){if(!CLOUD.ref)return;clearTimeout(CLOUD.to);CLOUD.to=setTimeout(cloudWrite,1200)}
 async function cloudWrite(){if(!CLOUD.ref)return;if(CLOUD.busy){CLOUD.again=true;return}CLOUD.busy=true;
   try{let j=JSON.stringify(SAVE);if(j.length>230000){const c=JSON.parse(j);if(c.duel&&c.duel.spells)c.duel.spells=c.duel.spells.slice(-15);j=JSON.stringify(c)}await CLOUD.ref.set({v:j,ts:SAVE.ts||Date.now()})}catch(e){}
   CLOUD.busy=false;if(CLOUD.again){CLOUD.again=false;cloudWrite()}}
 // fusion des deux sauvegardes : on garde toujours le meilleur des deux (étoiles, records, achats, créatures…)
 function mergeSave(L,R){const nw=(R.ts||0)>(L.ts||0),B=JSON.parse(JSON.stringify(nw?R:L)),O=nw?L:R;
-  B.stars=(B.stars||[]).map((v,i)=>Math.max(v||0,(O.stars||[])[i]||0));while(B.stars.length<10)B.stars.push(0);
+  B.stars=(B.stars||[]).map((v,i)=>Math.max(v||0,(O.stars||[])[i]||0));while(B.stars.length<11)B.stars.push(0);
   B.best=B.best||[];(O.best||[]).forEach((b,i)=>{if(b&&(!B.best[i]||b.t>B.best[i].t))B.best[i]=b});
   B.premium=!!(L.premium||R.premium);
   if(O.rseen&&typeof O.rseen==='object'){B.rseen=Object.assign({},B.rseen||{});for(const k in O.rseen)B.rseen[k]=1}
@@ -2023,7 +2026,7 @@ SPELL_END.dragon=6.3;
 /* ---- Palier VII : décor en prise de vue réelle (vidéo en boucle serre_live.mp4) ---- */
 var BGV={ok:true};
 // paliers en prise de vue réelle : photo de fond (+ vidéo en boucle facultative)
-var REALP={5:{img:'tour_live.jpg'},6:{img:'jade_live.jpg'},7:{img:'grande_live.jpg'},8:{img:'pont_live.jpg'},9:{img:'monde_live.jpg'}};
+var REALP={5:{img:'tour_live.jpg'},6:{img:'jade_live.jpg'},7:{img:'grande_live.jpg'},8:{img:'pont_live.jpg'},9:{img:'monde_live.jpg'},10:{img:'panthere_live.jpg'}};
 function bgvEl(){rhLoad();const R=REALP[G.pi];if(R.d)return R.d;const d=document.createElement('div');d.className='bgv';d.style.cssText='position:fixed;left:0;top:0;width:100%;height:100%;display:none;pointer-events:none;background:#020806 center/cover no-repeat';
   const im=new Image();im.onload=()=>{R.iok=true;d.style.backgroundImage=`url(${R.img})`};im.onerror=()=>{R.bad=true;BGK=''};im.src=R.img;
   const v=document.createElement('video');v.muted=true;v.loop=true;v.preload='auto';v.playsInline=true;v.setAttribute('playsinline','');v.setAttribute('muted','');v.setAttribute('webkit-playsinline','');
@@ -2045,7 +2048,7 @@ function realRight(tx,ty,rot,col){const k=.325*S;ctx.save();ctx.translate(tx,ty)
   ctx.save();ctx.globalCompositeOperation='lighter';gdraw(col,tx,ty,26*S,.75);gdraw('#ffffff',tx,ty,7*S,.6);ctx.restore()}
 function realLeft(cx,cy,rot,sig){const k=.255*S;ctx.save();ctx.translate(cx,cy);ctx.rotate(rot);ctx.scale(k,k);ctx.drawImage(RH.l,-456.5,-245);
   const h=236,sk=h*.6;ctx.strokeStyle='rgba(52,30,8,.86)';ctx.lineWidth=7;ctx.lineCap=ctx.lineJoin='round';sig.forEach(p=>{tracePath(ctx,p.map(q=>[q[0]*sk,q[1]*sk+12]));ctx.stroke()});
-  ctx.fillStyle='rgba(70,44,14,.85)';ctx.font=`600 ${Math.round(h*.17)}px "Cinzel Decorative",serif`;ctx.textAlign='center';ctx.fillText(['I','II','III','IV','V','VI','VII','VIII','IX','X'][G.pi],0,-h+h*.2);ctx.restore()}
+  ctx.fillStyle='rgba(70,44,14,.85)';ctx.font=`600 ${Math.round(h*.17)}px "Cinzel Decorative",serif`;ctx.textAlign='center';ctx.fillText(ROM[G.pi],0,-h+h*.2);ctx.restore()}
 
 
 /* ==== Sorts prolongés + signature magique propre à chaque palier (I à IX, 2★ et 3★) ====
@@ -2336,9 +2339,9 @@ SIG.kirin={pin:1,init(X,g){X.cl=[...Array(g?10:5)].map((_,i)=>({u:rnd(-.2,1.2),v
 /* ---- Palier VII : sort légendaire (3★) en prise de vue réelle, vidéo dragon_live.mp4 ---- */
 var LIVE={v:{},primed:{},to:0,bad:{}};
 // vidéos de sorts en prise de vue réelle, par palier et par nombre d'étoiles
-var LIVEMAP={5:{1:'hibou2_live.mp4',2:'hibou2b_live.mp4',3:'hibou_live.mp4'},6:{1:'jade1_live.mp4',2:'jade2_live.mp4',3:'jade3_live.mp4'},7:{1:'phenix1_live.mp4',2:'phenix2_live.mp4',3:'phenix3_live.mp4'},8:{1:'kirin1_live.mp4',2:'kirin2_live.mp4',3:'kirin_live.mp4'},9:{1:'monde1_live.mp4',2:'monde2_live.mp4',3:'monde3_live.mp4'}};
+var LIVEMAP={5:{1:'hibou2_live.mp4',2:'hibou2b_live.mp4',3:'hibou_live.mp4'},6:{1:'jade1_live.mp4',2:'jade2_live.mp4',3:'jade3_live.mp4'},7:{1:'phenix1_live.mp4',2:'phenix2_live.mp4',3:'phenix3_live.mp4'},8:{1:'kirin1_live.mp4',2:'kirin2_live.mp4',3:'kirin_live.mp4'},9:{1:'monde1_live.mp4',2:'monde2_live.mp4',3:'monde3_live.mp4'},10:{1:'panthere1_live.mp4',2:'panthere2_live.mp4',3:'panthere3_live.mp4'}};
 // réglages par vidéo : vitesse de lecture et durée de la dernière image prolongée
-var LIVECFG={'phenix1_live.mp4':{rate:.9,hold:3,sfx:[[.7,'snuff'],[2.6,'shoot'],[4.3,'reveal'],[6.2,'lights'],[8.4,'reveal'],[9.2,'lights']]},'jade1_live.mp4':{rate:.9,hold:3,sfx:[[.3,'shoot'],[1.5,'shoot'],[4.2,'smoke'],[6.1,'splash'],[6.5,'lights'],[8.2,'lights']]},'hibou2b_live.mp4':{rate:.9,hold:3,sfx:[[.6,'snuff'],[2.6,'shoot'],[4.6,'reveal'],[5.8,'lights'],[7.6,'lights'],[8.8,'reveal']]},'hibou2_live.mp4':{rate:.9,hold:3,sfx:[[.9,'smoke'],[1.4,'reveal'],[2.6,'shoot'],[5,'lights'],[6.2,'reveal']]},'jade3_live.mp4':{rate:1,hold:3.5,sfx:[[1.4,'smoke'],[2.2,'shoot'],[5,'wind'],[9.6,'roar'],[11.1,'frost']]},'jade2_live.mp4':{rate:.9,hold:3,sfx:[[.8,'smoke'],[2.8,'lights'],[4.2,'chirp'],[6,'chirp'],[7.6,'chirp'],[8.4,'lights']]},'monde1_live.mp4':{rate:.85,hold:2.5,sfx:[[.3,'smoke'],[1.6,'reveal'],[2,'lights']]},'monde2_live.mp4':{rate:.85,hold:3,sfx:[[.3,'smoke'],[1,'shoot'],[4,'lights'],[5.6,'lights'],[7,'glory']]},'monde3_live.mp4':{rate:.9,hold:3.5,sfx:[[1.5,'smoke'],[2.3,'stir'],[5.2,'splash'],[7.6,'reveal'],[8.6,'lights'],[11,'shoot'],[15.2,'reveal'],[15.5,'lights'],[16.5,'glory']]},'kirin1_live.mp4':{rate:.85,hold:2.5,sfx:[[.4,'smoke'],[1.2,'reveal'],[2.8,'kcri']]},'hibou_live.mp4':{rate:.9,hold:3,sfx:[[1.8,'smoke'],[3,'lights'],[5.3,'lights'],[7.4,'reveal'],[11.3,'smoke'],[12.5,'shoot'],[15.4,'boom'],[15.8,'glory']]},'kirin1_live.jpg':{dur:5,hold:2,cx:.62,cy:.6,draw:{trait:'kirin1_trait.png',cut:'kirin1_cut.png',x:150,y:520,t0:.5,t1:3.2,r:58,path:[[275,60],[300,118],[340,112],[395,65],[402,130],[362,200],[312,192],[290,140],[300,240],[352,280],[385,350],[345,430],[332,520],[332,612],[300,612],[300,480],[252,420],[205,460],[232,540],[240,600],[160,600],[150,480],[132,420],[80,470],[112,512],[130,430],[150,330],[220,282],[290,250]]},sfx:[[.5,'draw'],[3.2,'reveal'],[3.35,'kcri']]},'kirin2_live.mp4':{rate:.85,hold:3,sfx:[[.9,'smoke'],[1.4,'lights'],[4.5,'shoot']]},'kirin_live.mp4':{rate:.8,hold:3.5,fw:3.8,sfx:[[.3,'smoke'],[2.5,'kcri'],[3.2,'hooves'],[4,'fwsnd'],[7.6,'glory']]},'phenix3_live.mp4':{rate:.85,hold:3.6,phx:1,fw:7.4,fin:1,sfx:[[.5,'smoke'],[1.6,'lights'],[3.2,'cry'],[5.2,'cry2'],[7.4,'reveal'],[8.3,'glory'],[8.9,'chirp'],[9.4,'chirp']]},'phenix2_live.mp4':{rate:.85,hold:3,sfx:[[1.1,'smoke'],[2.1,'cry'],[4.5,'cry2'],[6.1,'boom'],[6.5,'lights']]},'dragon_live.mp4':{rate:.8,hold:3,sfx:[[.3,'smoke'],[4.6,'roar'],[9.6,'thunder']]},'arbre1_live.mp4':{rate:.85,hold:2.6},'arbre2_live.mp4':{rate:.85,hold:2.6}};
+var LIVECFG={'panthere1_live.mp4':{rate:.9,hold:3,sfx:[[.4,'smoke'],[2,'lights'],[4.2,'smoke'],[7.6,'reveal'],[8.2,'lights']]},'panthere2_live.mp4':{rate:.9,hold:3,sfx:[[.5,'smoke'],[2.2,'lights'],[5,'lights'],[7,'reveal'],[9.3,'boom'],[10.5,'shoot']]},'panthere3_live.mp4':{rate:.95,hold:3.5,sfx:[[.4,'smoke'],[1,'shoot'],[3.4,'wind'],[4.6,'boom'],[5.6,'splash'],[6.8,'splash'],[8,'reveal'],[8.8,'glory']]},'phenix1_live.mp4':{rate:.9,hold:3,sfx:[[.7,'snuff'],[2.6,'shoot'],[4.3,'reveal'],[6.2,'lights'],[8.4,'reveal'],[9.2,'lights']]},'jade1_live.mp4':{rate:.9,hold:3,sfx:[[.3,'shoot'],[1.5,'shoot'],[4.2,'smoke'],[6.1,'splash'],[6.5,'lights'],[8.2,'lights']]},'hibou2b_live.mp4':{rate:.9,hold:3,sfx:[[.6,'snuff'],[2.6,'shoot'],[4.6,'reveal'],[5.8,'lights'],[7.6,'lights'],[8.8,'reveal']]},'hibou2_live.mp4':{rate:.9,hold:3,sfx:[[.9,'smoke'],[1.4,'reveal'],[2.6,'shoot'],[5,'lights'],[6.2,'reveal']]},'jade3_live.mp4':{rate:1,hold:3.5,sfx:[[1.4,'smoke'],[2.2,'shoot'],[5,'wind'],[9.6,'roar'],[11.1,'frost']]},'jade2_live.mp4':{rate:.9,hold:3,sfx:[[.8,'smoke'],[2.8,'lights'],[4.2,'chirp'],[6,'chirp'],[7.6,'chirp'],[8.4,'lights']]},'monde1_live.mp4':{rate:.85,hold:2.5,sfx:[[.3,'smoke'],[1.6,'reveal'],[2,'lights']]},'monde2_live.mp4':{rate:.85,hold:3,sfx:[[.3,'smoke'],[1,'shoot'],[4,'lights'],[5.6,'lights'],[7,'glory']]},'monde3_live.mp4':{rate:.9,hold:3.5,sfx:[[1.5,'smoke'],[2.3,'stir'],[5.2,'splash'],[7.6,'reveal'],[8.6,'lights'],[11,'shoot'],[15.2,'reveal'],[15.5,'lights'],[16.5,'glory']]},'kirin1_live.mp4':{rate:.85,hold:2.5,sfx:[[.4,'smoke'],[1.2,'reveal'],[2.8,'kcri']]},'hibou_live.mp4':{rate:.9,hold:3,sfx:[[1.8,'smoke'],[3,'lights'],[5.3,'lights'],[7.4,'reveal'],[11.3,'smoke'],[12.5,'shoot'],[15.4,'boom'],[15.8,'glory']]},'kirin1_live.jpg':{dur:5,hold:2,cx:.62,cy:.6,draw:{trait:'kirin1_trait.png',cut:'kirin1_cut.png',x:150,y:520,t0:.5,t1:3.2,r:58,path:[[275,60],[300,118],[340,112],[395,65],[402,130],[362,200],[312,192],[290,140],[300,240],[352,280],[385,350],[345,430],[332,520],[332,612],[300,612],[300,480],[252,420],[205,460],[232,540],[240,600],[160,600],[150,480],[132,420],[80,470],[112,512],[130,430],[150,330],[220,282],[290,250]]},sfx:[[.5,'draw'],[3.2,'reveal'],[3.35,'kcri']]},'kirin2_live.mp4':{rate:.85,hold:3,sfx:[[.9,'smoke'],[1.4,'lights'],[4.5,'shoot']]},'kirin_live.mp4':{rate:.8,hold:3.5,fw:3.8,sfx:[[.3,'smoke'],[2.5,'kcri'],[3.2,'hooves'],[4,'fwsnd'],[7.6,'glory']]},'phenix3_live.mp4':{rate:.85,hold:3.6,phx:1,fw:7.4,fin:1,sfx:[[.5,'smoke'],[1.6,'lights'],[3.2,'cry'],[5.2,'cry2'],[7.4,'reveal'],[8.3,'glory'],[8.9,'chirp'],[9.4,'chirp']]},'phenix2_live.mp4':{rate:.85,hold:3,sfx:[[1.1,'smoke'],[2.1,'cry'],[4.5,'cry2'],[6.1,'boom'],[6.5,'lights']]},'dragon_live.mp4':{rate:.8,hold:3,sfx:[[.3,'smoke'],[4.6,'roar'],[9.6,'thunder']]},'arbre1_live.mp4':{rate:.85,hold:2.6},'arbre2_live.mp4':{rate:.85,hold:2.6}};
 function liveSrc(lv){const m=LIVEMAP[G.pi];const s=m&&m[lv];return s&&!LIVE.bad[s]?s:null}
 function liveVid(src){if(LIVE.v[src])return LIVE.v[src];const v=document.createElement('video');v.src=(LIVE.url&&LIVE.url[src])||src;v.preload='auto';if(REALP[G.pi]&&REALP[G.pi].img)v.poster=REALP[G.pi].img;v.playsInline=true;v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');v.className='live';
   v.style.cssText='position:fixed;left:0;top:0;width:100%;height:100%;object-fit:cover;background:#000;z-index:8;opacity:0;transition:opacity .6s;display:none';
@@ -2799,6 +2802,16 @@ function drawKirinSpell(now,k){const pl=PAL[G.pi],gold=G.gold,weak=G.power<.5,co
   if(PET.length){ctx.save();ctx.globalCompositeOperation='lighter';for(const f of PET){const al=clamp(f.l/.4)*clamp((f.m-f.l)/1.2);ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.a);const s2=f.s*(.8+.2*Math.sin(f.l*4+f.ph));ctx.fillStyle=hexA('#ffd27a',.7*al);ctx.beginPath();ctx.moveTo(0,6*s2);ctx.lineTo(-7*s2,-4*s2);ctx.quadraticCurveTo(0,-9*s2,7*s2,-4*s2);ctx.closePath();ctx.fill();ctx.strokeStyle=hexA('#fff3c8',.6*al);ctx.lineWidth=.7;ctx.beginPath();ctx.moveTo(0,6*s2);ctx.lineTo(0,10*s2);ctx.stroke();ctx.restore()}ctx.restore()}}
 SPX.kirin={start:(gold,pw)=>{const src=!G.moon&&!G.day&&realP()?liveSrc(liveLvl(gold,pw)):null;if(src){liveStart(src,()=>startKirin(gold,G.power));return}startKirin(gold,pw)},update:(dt,now)=>{if(G.lvid)return;updateKirin(dt,now)},draw:(now,k)=>{if(G.lvid)return;drawKirinSpell(now,k)},gold:KRG.end};
 SPELL_END.kirin=6.2;
+/* ----- Panthère noire (palier XI) : trois vraies vidéos ; si elles ne chargent pas, deux yeux d'or s'allument dans le noir ----- */
+function startPanther(gold,pw){G.pn={t:0,g:!!gold}}
+function updatePanther(dt,now){if(G.pn)G.pn.t+=dt}
+function drawPanther(now,k){const X=G.pn;if(!X||!G.SC)return;const c=G.SC,end=X.g?6.4:4.6,a=Math.min(1,k/.9)*Math.min(1,Math.max(0,(end-.3-k)/1.1)),sp=c.r*.34,y=c.y-c.r*.1;
+  ctx.save();ctx.globalCompositeOperation='lighter';
+  for(const sx of[-1,1]){const x=c.x+sx*sp,bl=1-.9*Math.max(0,Math.sin(k*1.7)**40);gdraw('#ffbf3f',x,y,c.r*.5,.5*a*bl);gdraw('#fff3c8',x,y,c.r*.17,.95*a*bl)}
+  if(X.g){const u=clamp((k-2.4)/2.6);ctx.strokeStyle=hexA('#ffd27a',.6*(1-u)*a);ctx.lineWidth=3*S;ctx.beginPath();ctx.arc(c.x,y,c.r*(.6+u*3),0,TAU);ctx.stroke()}
+  ctx.restore()}
+SPX.panther={start:(gold,pw)=>{const src=!G.moon&&!G.day&&realP()?liveSrc(liveLvl(gold,pw)):null;if(src){liveStart(src,()=>startPanther(gold,G.power));return}startPanther(gold,pw)},update:(dt,now)=>{if(G.lvid)return;updatePanther(dt,now)},draw:(now,k)=>{if(G.lvid)return;drawPanther(now,k)},gold:6.4};
+SPELL_END.panther=4.6;
 
 /* ================= PALIER 10 · L'ARBRE-MONDE · Le Cœur de la forêt ================= */
 // forêt nocturne, brume, rais de lune, spores, et le tronc géant aux veines de sève (WebGL)
@@ -3360,7 +3373,7 @@ SPX.vortex={gold:7.8,start(gold,pw){const n=SPI?SPI.tour:1,{P,B,tips}=vxPath(n),
 
 
 /* ----- écrans ----- */
-const ROM=['I','II','III','IV','V','VI','VII','VIII','IX','X'];
+const ROM=['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'];
 function shHook(){if(!RECV||G.shHold||!shareRecOn()||G.state==='pcard'||G.state==='pwait')return false;G.shHold=true;G.state='pcard';G.t0=performance.now();$('quit').hidden=true;$('redo').hidden=true;G.hush=false;G.hushM=false;SND.star(2);return true}
 function showResult(){if(shHook())return;showResult0()}
 function showResult0(){SFX.on=false;SFX.list=[];$('bCard').hidden=true;$('bVid').hidden=true;$('bDef').hidden=true;if(G.moon)return moonResult();if(G.day&&G.day.spi)return spiEnd();if(G.day)return dayEnd();$('bNext').hidden=false;$('bRetry').textContent='Réessayer';const r=G.res||{stars:0,fid:0,stab:0,total:0};G.hush=false;G.hushM=false;G.blk=0;G.dim=0;G.state='result';$('quit').hidden=true;$('redo').hidden=true;const pi=G.pi;
@@ -3372,7 +3385,7 @@ function showResult0(){SFX.on=false;SFX.list=[];$('bCard').hidden=true;$('bVid')
     k:G.strokes.map(s=>resampleN(s,Math.min(80,Math.max(12,Math.round(pathLen(s)/7)))).map(q=>[+((q[0]-r.cx)/r.r).toFixed(3),+((q[1]-r.cy)/r.r).toFixed(3)]))};if(!b)rec='first'}
   save();
   const T=[['Le sceau s\'est éteint','Il faut 2 étoiles pour que le sort prenne vie.'],['Presque…','Le sort est faible. Il faut 2 étoiles pour passer au palier suivant.'],['Réussi !','Le sort a pris vie. Vise les 3 étoiles pour un sort parfait.'],['Parfait !','Un sceau digne d\'un maître de l\'encre.']];
-  $('rTitle').textContent=T[r.stars][0];$('rMsg').textContent=T[r.stars][1];if(pi===PAL.length-1&&r.stars>=2)$('rMsg').textContent='Tu as réveillé l\'Arbre-monde : le Grand Grimoire est accompli.';$('rFid').textContent=Math.round(r.fid*100)+'%';$('rStab').textContent=Math.round(r.stab*100)+'%';
+  $('rTitle').textContent=T[r.stars][0];$('rMsg').textContent=T[r.stars][1];if(pi===9&&r.stars>=2)$('rMsg').textContent='Tu as réveillé l\'Arbre-monde. Un dernier sceau t\'attend : la Panthère noire.';if(pi===PAL.length-1&&r.stars>=2)$('rMsg').textContent='La Panthère noire t\'appartient : le Grand Grimoire est accompli.';$('rFid').textContent=Math.round(r.fid*100)+'%';$('rStab').textContent=Math.round(r.stab*100)+'%';
   const pct=Math.round(r.total*100),bb=SAVE.best[pi];$('rRec').textContent=rec===true?`Score ${pct} % · ✦ nouveau record ✦`:rec==='first'?`Score ${pct} % · ajouté à ton grimoire`:bb?`Score ${pct} % · record ${Math.round(bb.t*100)} %`:`Score ${pct} %`;$('rRec').className=rec?'gold':'';
   {const box=$('rDiag');let dg=null;try{dg=diagSeal(G.strokes,pi,G.res)}catch(e){}box.hidden=!dg;if(dg){const st=dg.strong,full=st&&/^(Excellent|Toutes|Ta main)/.test(st);
     $('rStrong').innerHTML=st?'<span class="lb">'+(full?'Bilan':'Point fort')+'</span>'+duEsc(st):'';$('rFix').innerHTML=dg.main?'<span class="lb">À revoir</span>'+duEsc(dg.main.msg):'';try{diagThumb($('rTh'),G.strokes,pi,dg)}catch(e){box.hidden=true}}}
@@ -3385,13 +3398,13 @@ function showResult0(){SFX.on=false;SFX.list=[];$('bCard').hidden=true;$('bVid')
   const nx=$('bNext');nx.disabled=!(SAVE.stars[pi]>=2);nx.textContent=pi<PAL.length-1?'Palier suivant':'Grimoire accompli ✦';if(pi>=PAL.length-1)nx.disabled=true;if(!nx.disabled&&!prem(pi+1))nx.textContent='Débloquer le Grand Grimoire · 4,99 €';
   $('result').hidden=false}
 function showMap(){if(SPI)spiQuit();DF=null;if(SFX.list.length)sfxCut();duStop();liveHide();usePal5(null);recAbort();G={state:'map',pi:0,strokes:[],moonB:0};buildBG(0);['title','result','grim','trn','inc','duel','sav','rule','card'].forEach(id=>$(id).hidden=true);$('quit').hidden=true;$('redo').hidden=true;
-  const tot=SAVE.stars.reduce((a,b)=>a+b,0),cur=curPal(),Wc=Math.min(innerWidth,430),gap=96,top0=110,N=10;
-  const ys=i=>top0+(N-i)*gap+(i<5?50:0),xs=[.3,.62,.77,.5,.24,.33,.64,.77,.52,.28,.5],Hc=ys(0)+90,pts=[];for(let i=0;i<=N;i++)pts.push([xs[i]*Wc,ys(i)]);
+  const tot=SAVE.stars.reduce((a,b)=>a+b,0),cur=curPal(),Wc=Math.min(innerWidth,430),gap=96,top0=110,N=PAL.length;
+  const ys=i=>top0+(N-i)*gap+(i<5?50:0),xs=[.3,.62,.77,.5,.24,.33,.64,.77,.52,.28,.6,.35],Hc=ys(0)+90,pts=[];for(let i=0;i<=N;i++)pts.push([xs[i]*Wc,ys(i)]);
   const pathD=(a,b)=>{let d=`M${pts[a][0]} ${pts[a][1]}`;for(let i=a;i<b;i++){const p0=pts[Math.max(0,i-1)],p1=pts[i],p2=pts[i+1],p3=pts[Math.min(N,i+2)];d+=` C${p1[0]+(p2[0]-p0[0])/6} ${p1[1]+(p2[1]-p0[1])/6} ${p2[0]-(p3[0]-p1[0])/6} ${p2[1]-(p3[1]-p1[1])/6} ${p2[0]} ${p2[1]}`}return d};
-  const TINT=['','','','','','#7af0ff','#5affc0','#ff9a4a','#ff8ad0','#a0e678'];
-  let h=`<div class="mtop"><div class="r1"><h2>Les Paliers</h2><div class="spill">★ ${tot} / 30<u><em style="width:${Math.round(tot/30*100)}%"></em></u></div></div><div class="ttiles">${homeTiles(true)}</div></div>`;
+  const TINT=['','','','','','#7af0ff','#5affc0','#ff9a4a','#ff8ad0','#a0e678','#ffbf3f'];
+  let h=`<div class="mtop"><div class="r1"><h2>Les Paliers</h2><div class="spill">★ ${tot} / ${3*PAL.length}<u><em style="width:${Math.round(tot/(3*PAL.length)*100)}%"></em></u></div></div><div class="ttiles">${homeTiles(true)}</div></div>`;
   h+=`<div class="mscroll" id="mScroll"><div class="mpath" style="width:${Wc}px;height:${Hc}px"><svg width="${Wc}" height="${Hc}" aria-hidden="true">${cur>0?`<path d="${pathD(0,cur)}" fill="none" stroke="#ffd27a" stroke-width="3" stroke-dasharray="2 9" stroke-linecap="round"/>`:''}<path d="${pathD(cur,N)}" fill="none" stroke="#f3e6c8" stroke-opacity=".25" stroke-width="2.4" stroke-dasharray="2 9" stroke-linecap="round"/></svg>`;
-  const yb=(ys(4)+ys(5))/2;h+=`<div class="mband" style="top:${yb}px">Le Grand Grimoire · prise de vue réelle<small>${RELEASE?(SAVE.premium?'débloqué ✓':'5 paliers · 4,99 € les cinq'):'5 paliers premium · ouverts pour les tests'}</small></div>`;
+  const yb=(ys(4)+ys(5))/2;h+=`<div class="mband" style="top:${yb}px">Le Grand Grimoire · prise de vue réelle<small>${RELEASE?(SAVE.premium?'débloqué ✓':'6 paliers · 4,99 € les six'):'6 paliers premium · ouverts pour les tests'}</small></div>`;
   for(let i=0;i<N;i++){const p=PAL[i];if(!p)continue;const [x,y]=pts[i],reach=!!p.sig&&(i===0||SAVE.stars[i-1]>=2||(!RELEASE&&!!SAVE.allOpen)),open=reach&&prem(i),buy=reach&&!open,st=SAVE.stars[i]||0,isC=open&&i===cur,right=xs[i]<.5;
     const tint=TINT[i]?`style="left:${x}px;top:${y}px;border-color:${TINT[i]}${open?'':'66'}"`:`style="left:${x}px;top:${y}px"`;
     const lockI='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
@@ -3399,12 +3412,12 @@ function showMap(){if(SPI)spiQuit();DF=null;if(SFX.list.length)sfxCut();duStop()
     if(open&&!isC)h+=`<div class="nst" style="left:${x}px;top:${y+32}px">${'★'.repeat(st)}<s>${'★'.repeat(3-st)}</s></div>`;
     if(isC)h+=`<button class="nbub" data-p="${i}" style="${right?`left:${x+48}px`:`right:${Wc-x+48}px`};top:${y}px"><b>Jouer</b><span>${p.name}</span>${st?`<span style="color:#9a6a14">${'★'.repeat(st)}${'☆'.repeat(3-st)}</span>`:''}</button>`;
     else h+=`<div class="nlab" style="${right?`left:${x+38}px`:`right:${Wc-x+38}px`};top:${y}px">${p.name}${buy?' · 🔒 4,99 €':''}</div>`}
-  h+=`<div class="msoon" style="left:${pts[N][0]}px;top:${pts[N][1]}px">Bientôt · palier XI</div></div></div>`;
+  h+=`<div class="msoon" style="left:${pts[N][0]}px;top:${pts[N][1]}px">Bientôt · palier ${ROM[N]}</div></div></div>`;
   h+=`<nav class="mnav" aria-label="Navigation"><button data-g="1"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2zM4 21V5"/><path d="M9 8h7"/></svg>Grimoire</button><button data-men="1"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12C9 6 3 6 4 11c1 4 6 3 8 1zm0 0c3-6 9-6 8-1-1 4-6 3-8 1zm0 0v8"/></svg>Ménagerie</button><button data-rw="1"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="9" width="18" height="12" rx="1.5"/><path d="M3 13h18M12 9v12M12 9C9 3 5 6 8 9m4 0c3-6 7-3 4 0"/></svg>Cadeaux</button><button data-more="1"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></svg>Plus</button></nav>`;
   $('mapPanel').innerHTML=h;$('map').hidden=false;
   requestAnimationFrame(()=>{const sc=$('mScroll');if(sc)sc.scrollTop=Math.max(0,pts[cur][1]-sc.clientHeight*.55)})}
 function palOpen(i){const p=PAL[i];return !!p&&!!p.sig&&(i===0||SAVE.stars[i-1]>=2||(!RELEASE&&!!SAVE.allOpen))&&prem(i)}
-function curPal(){let c=0;for(let i=0;i<10;i++){if(palOpen(i)){c=i;if((SAVE.stars[i]||0)<2)return i}}return c}
+function curPal(){let c=0;for(let i=0;i<PAL.length;i++){if(palOpen(i)){c=i;if((SAVE.stars[i]||0)<2)return i}}return c}
 function homeTiles(compact){const sk=dayStreak(),dk=dayInfo().key,done=!!(SAVE.days||{})[dk],m=moonInfo(),best=(SAVE.spi&&SAVE.spi.best)||0;
   const dd=m?Math.ceil((m.st-Date.now())/864e5):0,mo=m&&m.open;
   const star='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffd27a" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l2.2 7.2 7.3.1-5.9 4.4 2.2 7.3-5.8-4.4-5.8 4.4 2.2-7.3-5.9-4.4 7.3-.1z"/></svg>',
@@ -4175,7 +4188,7 @@ function showGrim(){usePal5(null);G={state:'map',pi:0,strokes:[],moonB:0};buildB
   h+='<div style="text-align:center"><button class="link" data-back="1">Retour aux paliers</button></div>';$('grimPanel').innerHTML=h;
   $('grimPanel').querySelectorAll('[data-th]').forEach(c=>thumb(c,+c.dataset.th));$('grim').hidden=false}
 // aperçu d'un sort sans le réussir : adresse du jeu + ?voir=9 (palier) et &etoiles=2 (3 par défaut). Rien n'est enregistré.
-const VOIR=(()=>{try{const q=new URLSearchParams(location.search),v=+q.get('voir');return v>=1&&v<=10?{pi:v-1,st:Math.min(3,Math.max(1,+q.get('etoiles')||3))}:null}catch(e){return null}})();
+const VOIR=(()=>{try{const q=new URLSearchParams(location.search),v=+q.get('voir');return v>=1&&v<=PAL.length?{pi:v-1,st:Math.min(3,Math.max(1,+q.get('etoiles')||3))}:null}catch(e){return null}})();
 // défi entre amis (sans serveur) : lien ?defi=DEF1-xxx qui porte le palier et le score à battre
 const DEF_URL='https://jimmyschwab100212.github.io/Encrelune/';
 function defEnc(pi,sc){const n=pi*101+Math.max(1,Math.min(100,sc|0));return 'DEF1-'+n.toString(36).toUpperCase().padStart(2,'0')+((n*7+13)%36).toString(36).toUpperCase()}
@@ -5013,7 +5026,7 @@ const EL={ns:undefined,R:null,code:'',host:false,nm:'',lob:'form',msgT:'',tok:0,
 /* ----- salon (panneau du menu Duel, en vertical) ----- */
 function elLobMsg(){return{conn:'Connexion au salon…',wait:'En attente de ton ami… ⏳',nohost:'Personne dans ce salon pour l’instant. Vérifie le code, ou attends que ton ami le crée.',seen:'Ton ami est là, la partie commence…',full:'Ce salon est déjà complet.',ver:'Ton ami n’a pas la même version du jeu : rechargez la page tous les deux.'}[EL.lob]||''}
 function elLobMsgUpd(){const m=$('elMsg');if(m)m.textContent=elLobMsg()}
-const EL_VER='219';const EL_FP=true;const EL_NOCR=true;
+const EL_VER='220';const EL_FP=true;const EL_NOCR=true;
 // ===== Salons hors de Claude : mini-client MQTT sur WebSocket (serveurs publics gratuits) =====
 // Imite l'API « room » utilisée par le duel : join(nom) → {presence, peers, onPeers, leave}.
 // Chaque joueur publie son état complet sur son propre sujet (toutes les 2,5 s au minimum) ; deux serveurs en parallèle pour la fiabilité.
