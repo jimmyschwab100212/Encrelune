@@ -58,8 +58,36 @@ jobs:
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
             CODE_SIGNING_ALLOWED=NO build | tail -40
 
+      - name: Nettoyage des vieux certificats de développement créés par l'API (limite Apple atteinte sinon)
+        if: ${{ env.HAS_ASC == 'true' }}
+        continue-on-error: true
+        shell: bash
+        env:
+          KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APPSTORE_ISSUER_ID }}
+          KEY_B64: ${{ secrets.APPSTORE_KEY_P8_B64 }}
+        run: |
+          python3 -m pip install --quiet --break-system-packages pyjwt cryptography || python3 -m pip install --quiet pyjwt cryptography
+          python3 - <<'PY'
+          import os,time,json,base64,urllib.request,jwt
+          key=base64.b64decode(os.environ['KEY_B64']).decode()
+          tok=jwt.encode({'iss':os.environ['ISSUER_ID'],'iat':int(time.time()),'exp':int(time.time())+900,'aud':'appstoreconnect-v1'},key,algorithm='ES256',headers={'kid':os.environ['KEY_ID']})
+          def call(method,url):
+              r=urllib.request.Request(url,method=method,headers={'Authorization':'Bearer '+tok})
+              with urllib.request.urlopen(r) as f:
+                  b=f.read(); return json.loads(b) if b else {}
+          d=call('GET','https://api.appstoreconnect.apple.com/v1/certificates?limit=200')
+          n=0
+          for c in d.get('data',[]):
+              a=c['attributes']; t=a.get('certificateType',''); nm=(a.get('name') or '')+' '+(a.get('displayName') or '')
+              if 'DEVELOPMENT' in t and 'API' in nm.upper():
+                  call('DELETE','https://api.appstoreconnect.apple.com/v1/certificates/'+c['id']); n+=1
+          print('certificats de développement créés par l\'API révoqués :',n,'sur',len(d.get('data',[])))
+          PY
+
       - name: Archive signée et envoi à TestFlight (si les clés App Store Connect sont fournies)
         if: ${{ env.HAS_ASC == 'true' }}
+        shell: bash
         working-directory: app/ios/App
         env:
           KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
