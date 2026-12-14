@@ -20,7 +20,7 @@ jobs:
     timeout-minutes: 60
     env:
       BUILD_NUMBER: ${{ github.run_number }}
-      VERSION_NAME: '1.0'
+      VERSION_NAME: '1.1'
       HAS_ASC: ${{ secrets.APPSTORE_KEY_P8_B64 != '' }}
     steps:
       - uses: actions/checkout@v4
@@ -112,4 +112,6 @@ jobs:
             -archivePath "$RUNNER_TEMP/App.xcarchive" DEVELOPMENT_TEAM="$TEAM_ID" $AUTH archive | tail -30
           xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive" \
             -exportPath "$RUNNER_TEMP/export" -exportOptionsPlist "$RUNNER_TEMP/export.plist" $AUTH | tail -20
-          xcrun altool --upload-app --type ios -f "$RUNNER_TEMP"/export/*.ipa --apiKey "$KEY_ID" --apiIssuer "$ISSUER_ID"
+          ls "$RUNNER_TEMP"/export/*.ipa
+          xcrun altool --upload-app --type ios -f "$RUNNER_TEMP"/export/*.ipa --apiKey "$KEY_ID" --apiIssuer "$ISSUER_ID" 2>&1 | tee "$RUNNER_TEMP/upload.log"
+          if grep -q "ERROR" "$RUNNER_TEMP/upload.log"; then echo "::error::Apple a refusé l'envoi (voir ci-dessus)"; exit 1; fi
